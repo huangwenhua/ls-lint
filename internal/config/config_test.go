@@ -7,6 +7,40 @@ import (
 	"github.com/loeffel-io/ls-lint/v2/internal/rule"
 )
 
+func TestGetIndexKeepsConfiguredRuleNames(t *testing.T) {
+	config := NewConfig(Ls{
+		".js": "kebab-case | snake_case | camelCase | exists:1",
+	}, nil)
+
+	index, err := config.GetIndex(config.GetLs())
+	if err != nil {
+		t.Fatalf("GetIndex failed: %s", err)
+	}
+
+	rules := index[""][".js"]
+	if len(rules) != 4 {
+		t.Fatalf("expected 4 rules, got %d", len(rules))
+	}
+
+	expected := []struct {
+		name    string
+		message string
+	}{
+		{"kebabcase", "kebab-case"},
+		{"snakecase", "snake_case"},
+		{"camelcase", "camelCase"},
+		{"exists", "exists:1 (found 0)"},
+	}
+	for i, want := range expected {
+		if name := rules[i].GetName(); name != want.name {
+			t.Errorf("rule %d: expected name %q, got %q", i, want.name, name)
+		}
+		if message := rules[i].GetErrorMessage(); message != want.message {
+			t.Errorf("rule %d: expected message %q, got %q", i, want.message, message)
+		}
+	}
+}
+
 func TestGetConfig(t *testing.T) {
 	config := new(Config)
 	indexMock := map[string]map[string][]rule.Rule{

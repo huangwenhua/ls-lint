@@ -85,6 +85,26 @@ func (config *Config) GetConfig(index RuleIndex, path string) (string, map[strin
 	return "", nil
 }
 
+// namedRule reports a rule under the name it was given in the configuration,
+// such as "kebab-case", where the rule itself is called "kebabcase". A message
+// that says more than the rule's name is left as it is.
+type namedRule struct {
+	rule.Rule
+	name string
+}
+
+func (r namedRule) GetErrorMessage() string {
+	if message := r.Rule.GetErrorMessage(); message != r.GetName() {
+		return message
+	}
+
+	return r.name
+}
+
+func (r namedRule) Copy() rule.Rule {
+	return namedRule{Rule: r.Rule.Copy(), name: r.name}
+}
+
 func (config *Config) GetIndex(list Ls) (RuleIndex, error) {
 	index := make(RuleIndex)
 
@@ -133,7 +153,7 @@ func (config *Config) walkIndex(index RuleIndex, key string, list Ls) error {
 					return fmt.Errorf("rule %s failed with %s", ruleName, err.Error())
 				}
 
-				index[key][k] = append(index[key][k], r)
+				index[key][k] = append(index[key][k], namedRule{Rule: r, name: ruleName})
 				continue
 			}
 
